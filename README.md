@@ -8,6 +8,8 @@
 <a href="#how-it-works">How it works</a>
 </p>
 
+<p align="center"><a href="https://qirongwu625.github.io/Glyphtown/"><b>Live demo</b></a> (Chrome or Edge)</p>
+
 **Glyphtown** is a colour variable font with 3D models in its glyphs. Letters are buildings, words such as `river`, `castle` or `tower40` are landmarks, and neighbouring characters join into one town that turns as a single piece. There is no canvas, no WebGL and no image. The page holds text.
 
 <p align="center"><img src="media/typing.gif" alt="Text typed on the left sets as a town on the right. The letters r, i, v, e, r are five buildings until the word is complete, then they become a river." width="820"><br>
@@ -17,7 +19,7 @@
 
 ## Try it
 
-Open `docs/index.html` in desktop Chrome, or use it on any page:
+Open the [live demo](https://qirongwu625.github.io/Glyphtown/) in Chrome or Edge and type your own text. You can also open `docs/index.html` from a copy of this repository, or use the font on any page:
 
 ```html
 <style>
