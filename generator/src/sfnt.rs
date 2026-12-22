@@ -304,38 +304,59 @@ fn write_cmap(m: &BTreeMap<u32, usize>) -> Vec<u8> {
             _ => runs.push((c, c, g)),
         }
     }
-    let mut seg: Vec<(u32, u32, usize)> = runs.iter().copied().filter(|r| r.1 < 0xffff).collect();
-    seg.push((0xffff, 0xffff, 0));
+    // Short runs of neighbouring characters share one segment that lists its glyphs; long runs need no list.
+    let mut seg: Vec<(u32, u32, bool)> = vec![];
+    for r in runs.iter().filter(|r| r.1 < 0xffff) {
+        let list = r.1 - r.0 < 8;
+        match seg.last_mut() {
+            Some(s) if s.2 && list && s.1 + 1 == r.0 => s.1 = r.1,
+            _ => seg.push((r.0, r.1, list)),
+        }
+    }
+    seg.push((0xffff, 0xffff, false));
     let n = seg.len();
     let p = 1usize << n.ilog2();
+    let (mut ends, mut starts, mut deltas, mut places, mut list) = <(W, W, W, W, W)>::default();
+    for (i, &(a, b, listed)) in seg.iter().enumerate() {
+        ends.u16(b as usize);
+        starts.u16(a as usize);
+        if listed {
+            deltas.u16(0);
+            places.u16(2 * (n - i) + list.len());
+            (a..=b).for_each(|c| {
+                list.u16(m[&c]);
+            });
+        } else {
+            deltas.u16(m.get(&a).filter(|_| a < 0xffff).map_or(1, |g| g.wrapping_sub(a as usize)));
+            places.u16(0);
+        }
+    }
+    let size = 16 + 8 * n + list.len();
     let mut f4 = W::default();
-    f4.u16(4)
-        .u16(16 + 8 * n)
-        .u16(0)
-        .u16(2 * n)
-        .u16(2 * p)
-        .u16(n.ilog2() as usize)
-        .u16(2 * (n - p));
-    seg.iter().for_each(|s| {
-        f4.u16(s.1 as usize);
-    });
-    f4.u16(0);
-    seg.iter().for_each(|s| {
-        f4.u16(s.0 as usize);
-    });
-    seg.iter().for_each(|s| {
-        f4.u16(s.2.wrapping_sub(s.0 as usize));
-    });
-    seg.iter().for_each(|_| {
-        f4.u16(0);
-    });
-    let mut w = W::default();
-    w.u16(0).u16(2).u16(3).u16(1).u32(20).u16(3).u16(10).u32(20 + f4.len());
-    w.0.extend(f4.0);
-    w.u16(12).u16(0).u32(16 + 12 * runs.len()).u32(0).u32(runs.len());
+    f4.u16(4).u16(size).u16(0).u16(2 * n).u16(2 * p).u16(n.ilog2() as usize).u16(2 * (n - p));
+    f4.0.extend([ends.0, vec![0; 2], starts.0, deltas.0, places.0, list.0].concat());
+    let mut f12 = W::default();
+    f12.u16(12).u16(0).u32(16 + 12 * runs.len()).u32(0).u32(runs.len());
     runs.iter().for_each(|r| {
-        w.u32(r.0 as usize).u32(r.1 as usize).u32(r.2);
+        f12.u32(r.0 as usize).u32(r.1 as usize).u32(r.2);
     });
+    // The small table cannot be longer than 64 KB or hold characters such as emoji; the large one is only for those.
+    let fits = size <= 0xffff;
+    let mut all = vec![];
+    if fits {
+        all.push((1, f4.0));
+    }
+    if !fits || m.keys().any(|&c| c > 0xffff) {
+        all.push((10, f12.0));
+    }
+    let mut w = W::default();
+    w.u16(0).u16(all.len());
+    let mut at = 4 + 8 * all.len();
+    for (kind, t) in &all {
+        w.u16(3).u16(*kind).u32(at);
+        at += t.len();
+    }
+    all.into_iter().for_each(|t| w.0.extend(t.1));
     w.0
 }
 
@@ -380,4 +401,28 @@ fn assemble(t: &[(&str, Vec<u8>)]) -> Vec<u8> {
     let adj = 0xB1B0AFBAu32.wrapping_sub(sum(&w.0));
     w.0[head + 8..head + 12].copy_from_slice(&adj.to_be_bytes());
     w.0
+}
+
+#[test]
+fn cmap_holds_thousands_of_scattered_characters() {
+    use ttf_parser::{cmap::Table, PlatformId};
+    // every third run is long, the others jump about as Han characters do
+    let han = (0x4e00..0x9fffu32).map(|c| (c, if c % 300 < 100 { c as usize % 300 + 7 } else { c as usize * 7919 % 4001 + 1 }));
+    let mut m: BTreeMap<u32, usize> = (0x20..0x7f).map(|c| (c, c as usize - 29)).chain(han).collect();
+    for emoji in [false, true] {
+        if emoji {
+            m.insert(0x1f98a, 5);
+        }
+        let b = write_cmap(&m);
+        let t = Table::parse(&b).unwrap();
+        assert_eq!(t.subtables.len(), 1 + emoji as u16);
+        for s in t.subtables {
+            assert!(s.platform_id == PlatformId::Windows && s.is_unicode());
+            let small = s.encoding_id == 1;
+            for (&c, &g) in m.iter().filter(|x| !small || *x.0 < 0xffff) {
+                assert_eq!(s.glyph_index(c).map(|i| i.0 as usize), Some(g), "{c:x}");
+            }
+            assert_eq!(s.glyph_index(0x3000), None);
+        }
+    }
 }

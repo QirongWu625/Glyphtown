@@ -6,10 +6,11 @@ use std::collections::{BTreeMap, HashMap};
 const YAW: usize = 25;
 const TILT: [f64; 3] = [32.0, 20.0, 60.0];
 const GROW: [f64; 2] = [1.0, 0.0];
-/// Cars take the first 0.19 of a loop to cross the edge of a tile; just after that the crossing copy is hidden.
-const TIME: [f64; 4] = [0.0, 0.19, 0.192, 1.0];
-const NODES: usize = YAW * 3 * 2 * 4;
-const STRIDE: [usize; 4] = [24, 8, 4, 1];
+/// Cars take the first 0.19 of a loop to cross the edge of a tile, their cabins from 0.055 to 0.159. End walls appear
+/// or vanish just after each of these moments.
+const TIME: [f64; 9] = [0.0, 0.002, 0.055, 0.057, 0.159, 0.161, 0.19, 0.192, 1.0];
+const NODES: usize = YAW * STRIDE[0];
+const STRIDE: [usize; 4] = [54, 18, 9, 1];
 pub const AXES: [(&str, f32, f32, f32, &str); 4] = [
     ("YAWW", -180.0, 0.0, 180.0, "Yaw"),
     ("TILT", 20.0, 32.0, 60.0, "Tilt"),
@@ -55,7 +56,7 @@ struct Block {
 }
 
 fn coord(i: usize) -> [usize; 4] {
-    [i / 24, i / 8 % 3, i / 4 % 2, i % 4]
+    [i / STRIDE[0], i / STRIDE[1] % 3, i / STRIDE[2] % 2, i % STRIDE[2]]
 }
 
 fn tents(nodes: &[f64], lo: f64, df: f64, hi: f64) -> Vec<[f64; 3]> {

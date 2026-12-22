@@ -161,7 +161,7 @@ pub fn check(models: &[Model]) -> Vec<String> {
     e
 }
 
-pub fn build(models: &[Model], o: &Options, letters: Option<&[u8]>, family: &str) -> Result<font::Font> {
+pub fn build(models: &[Model], o: &Options, letters: Option<&[u8]>, family: &str) -> Result<crate::sfnt::Font> {
     let stacks: Vec<Stack> = models
         .par_iter()
         .map(|m| m.stack(o).map_err(|e| format!("{}: {e}", m.file.display())))

@@ -533,36 +533,29 @@ impl City {
     fn car(&self, q: usize, y: f64, c: &str, dir: f64, leaving: bool) -> Vec<P> {
         const HALF: f64 = 95.0;
         let (fb, lr) = FACES[q];
-        // `tile_part` is how much of the car is on this tile, `mid` the middle of that part.
-        let tile_part = move |t: f64| {
-            let k = (t * 1000.0 / (2.0 * HALF)).min(1.0);
-            if leaving { 1.0 - k } else { k }
-        };
-        let mid = move |t: f64| {
-            let k = t * 1000.0;
-            dir * if leaving {
-                405.0 + (k / 2.0).min(HALF)
-            } else {
-                -500.0 + (k / 2.0).min(HALF) + (k - 2.0 * HALF).max(0.0)
-            }
-        };
-        let gone = move |t: f64| if leaving && t > 0.191 { 0.0 } else { 1.0 };
+        // Where the middle of the car is along its way across the tile, which runs from -500 to 500.
+        let mid = move |t: f64| 1000.0 * t + if leaving { 500.0 - HALF } else { -500.0 - HALF };
         let one = |_: &Pose| 1.0;
         let part = |x: f64, z: f64, [w, d, h]: [f64; 3], c: &str, top: &str| {
-            let place = |dx: f64, dy: f64, z: f64, plane: Plane, r: Poly, ink: u16| {
-                let s = self.shift(|p| mid(p.time) + (x + dx) * tile_part(p.time), y + dy, z);
+            // The box is cut at both ends of the tile; what is left reaches from `end(t, -1)` to `end(t, 1)`.
+            let end = move |t: f64, side: f64| (mid(t) + dir * x + side * w / 2.0).clamp(-500.0, 500.0);
+            let long = move |t: f64| (end(t, 1.0) - end(t, -1.0)) / w;
+            // An end wall keeps its size while any of the box is left. An arriving one is still hidden at the first touch.
+            let shown = move |t: f64| if long(if leaving { t - 0.001 } else { t }) > 1e-6 { 1.0 } else { 0.0 };
+            let place = |side: f64, dy: f64, z: f64, plane: Plane, r: Poly, ink: u16| {
+                let s = self.shift(|p| dir * (end(p.time, 1.0) + end(p.time, -1.0) + side * dir * long(p.time) * w) / 2.0, y + dy, z);
                 let b = if matches!(plane, Side) {
-                    self.basis(plane, &|p| gone(p.time), &|p| gone(p.time))
+                    self.basis(plane, &|p| shown(p.time), &|p| shown(p.time))
                 } else {
-                    self.basis(plane, &|p| tile_part(p.time), &one)
+                    self.basis(plane, &|p| long(p.time), &one)
                 };
                 let face = self.paint(Paint::Affine(b.0, b.1, self.fill(&[r], ink)));
                 self.moved(s, vec![face])
             };
-            let sx = if lr == 'r' { w / 2.0 } else { -w / 2.0 };
+            let side = if lr == 'r' { 1.0 } else { -1.0 };
             let sy = if fb == 'f' { -d / 2.0 } else { d / 2.0 };
             [
-                place(sx, 0.0, z, Side, rect(-d / 2.0, 0.0, d / 2.0, h), self.ink(c, lr)),
+                place(side, 0.0, z, Side, rect(-d / 2.0, 0.0, d / 2.0, h), self.ink(c, lr)),
                 place(0.0, sy, z, Front, rect(-w / 2.0, 0.0, w / 2.0, h), self.ink(c, fb)),
                 place(0.0, 0.0, z + h, Ground, rect(-w / 2.0, -d / 2.0, w / 2.0, d / 2.0), self.ink(top, 't')),
             ]
