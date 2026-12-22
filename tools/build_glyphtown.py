@@ -322,7 +322,7 @@ F+='lookup PV {sub @W0 by @Wp;} PV;\nlookup NX {sub @W0 by @Wn; sub @Wp by @Wpn;
 # ---------- assemble ----------
 adv={n:A if n in base and n[0]!='_' else 0 for n in order}; fb=FontBuilder(1000,isTTF=True); fb.setupGlyphOrder(order); fb.setupCharacterMap(cmap); fb.setupGlyf(gl)
 fb.setupHorizontalMetrics({n:(adv[n],getattr(gl[n],'xMin',0) or 0) for n in order}); fb.setupHorizontalHeader(ascent=800,descent=-200)
-fb.setupNameTable(dict(familyName='Glyphtown',styleName='Regular',uniqueFontIdentifier='Glyphtown 1.0',fullName='Glyphtown',psName='Glyphtown',version='Version 1.000')); fb.setupOS2(sTypoAscender=800,sTypoDescender=-200,usWinAscent=800,usWinDescent=200); fb.setupPost(keepGlyphNames=False)
+fb.setupNameTable(dict(familyName='Glyphtown',styleName='Regular',uniqueFontIdentifier='Glyphtown 1.0',fullName='Glyphtown',psName='Glyphtown',version='Version 1.000',copyright='Copyright 2026 The Glyphtown Project Authors (https://github.com/QirongWu625/Glyphtown)',licenseDescription='This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org',licenseInfoURL='https://openfontlicense.org')); fb.setupOS2(sTypoAscender=800,sTypoDescender=-200,usWinAscent=800,usWinDescent=200); fb.setupPost(keepGlyphNames=False)
 fb.setupFvar([('YAWW',-180,0,180,'Yaw'),('TILT',20,32,60,'Tilt'),('GROW',0,1,1,'Grow'),('TIME',0,0,1,'Time')],[]); f=fb.font
 fea(f,F)
 att={}
