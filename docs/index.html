@@ -16,6 +16,7 @@ header p{margin:0;color:var(--mute)}
 #stage{--n:0%;position:relative;height:min(66vh,620px);min-height:360px;overflow:hidden;cursor:grab;touch-action:pan-y;user-select:none;background:color-mix(in oklab,#cfe4ee,#111a33 var(--n))}
 #stage:active{cursor:grabbing}
 .l{position:absolute;width:0;white-space:pre;font:1px/1 Glyphtown;font-palette:palette-mix(in oklab,normal,--night var(--n))}
+.l span{position:absolute}
 #stage.plain{display:grid;place-content:center;cursor:default}
 #stage.plain .l{position:static;width:auto;font:400 clamp(18px,3.6vw,34px)/1.6 var(--mono)!important;color:color-mix(in oklab,#1a1a1a,#fff var(--n))}
 .bar{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:20px 40px;padding:20px 0 0}
@@ -68,12 +69,20 @@ station tower40 wheel</textarea>
 
 <h2>Notes</h2>
 <p>Everything in the picture is text in one 235 KB font file. Walls, roofs, windows, cars and both colour schemes are stored in the font, and rotation is a variable-font axis. The font also tells the browser where the next character sits in space, which is why a line turns as one piece.</p>
-<p>The page script places each line in the grid, passes the angle and time to the font, and writes a line back to front when you look at it from behind, so near buildings cover far ones.</p>
+<p>The page script places each line in the grid, passes the angle and time to the font, and writes a line back to front when you look at it from behind, so near buildings cover far ones. Browsers handle Latin letters, Chinese characters and emoji separately, so the script places each such part of a line itself.</p>
 <p class="note">Works in Chrome on desktop and Android. Other browsers draw it incorrectly or not at all. Drag the picture to rotate and tilt. Up to 8 lines of 14 characters.</p>
 </main><script>{
 const $=i=>document.getElementById(i),stage=$('stage'),txt=$('txt'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const TOK=new RegExp('(?:楼|tower)[1-9]\\d?|'+'/*TOK*/摩天轮|博物馆|体育场|牛油果|收音机|风车|太阳|月亮|灯塔|火山|教堂|城堡|医院|学校|车站|工厂|沙滩|马戏|农场|森林|花园|公园|酒店|路灯|水塔|tower|lighthouse|streetlamp|watertower|mountain|windmill|hospital|monument|cottage|village|factory|stadium|library|station|volcano|avocado|boombox|lantern|harbor|stream|pagoda|temple|forest|garden|flower|market|square|church|chapel|castle|circus|school|museum|statue|bridge|island|river|canal|ocean|water|wheel|grass|field|house|store|plaza|arena|train|beach|cloud|hotel|radio|hill|lake|moon|mill|tree|wood|park|home|shop|fort|tent|farm|barn|bank|fish|tank|sea|sun|inn/*END*/'.replace(/\/\*\w+\*\//g,'')+'|[\\s\\S]','giu');
 const PRE=[['Default',txt.value],['Hello world','hello\nworld'],['A to Z','abcdefghijklm\nnopqrstuvwxyz'],['Skyline','tower3tower6tower12tower24tower48tower96tower48tower24tower12tower6tower3'],['Harbor','volcano forest church farm\nsea island sea bridge sea\nlighthouse beach tower30 wheel'],['Landmarks','castlechurchlighthousefactory\nstadiumcircusfarmschool\nriverbridgeislandsea\nhospitalmuseumstationmonument'],['登鹳雀楼','白日依山尽\n黄河入海流\n欲穷千里目\n更上一层楼']];
+// Browsers shape Latin, Chinese and emoji separately, and the font cannot join tiles across that border. So a line is cut there.
+const KIND=[/\p{Script=Latin}/u,/\p{Script=Han}/u,/\p{Extended_Pictographic}/u];
+function runs(k){
+  const o=[];let p=-1;
+  k.forEach((t,at)=>{const q=KIND.findIndex(r=>r.test(t));
+    if(o.length&&(q===p||q<2&&p<2&&(q<0||p<0))){o[o.length-1].t+=t;if(q>=0)p=q}
+    else{o.push({t,at});p=q}});
+  return o}
 let L=[],yaw=-35,tilt=32,tm=0,grow=1,g0=0,dirty=true,drag=null,last=0,seen=true;
 if(still){$('spin').checked=$('move').checked=false}
 function build(){
@@ -85,7 +94,9 @@ function draw(){
   const plain=stage.classList.contains('plain'),R=L.length,W=stage.clientWidth,H=stage.clientHeight,C=Math.max(1,...L.map(o=>o.k.length)),D=Math.hypot(C,R);
   const fs=Math.max(18,Math.min(150,W/(D+1.5),H/(D*.5+3.2))),a=yaw*Math.PI/180,c=Math.cos(a),s=Math.sin(a),S=Math.sin(tilt*Math.PI/180),rev=s>0;
   L.forEach((o,r)=>{const d=o.d,n=o.k.length,m=plain?2:+rev;
-    if(o.m!==m){o.m=m;d.textContent=(m===1?[...o.k].reverse():o.k).join('')}
+    if(o.m!==m){o.m=m;d.textContent=plain?o.k.join(''):'';
+      o.r=plain?[]:runs(rev?[...o.k].reverse():o.k).map(({t,at})=>({at:rev?-at:at,e:d.appendChild(Object.assign(document.createElement('span'),{textContent:t}))}))}
+    for(const{at,e}of o.r)e.style.transform=`translate(${(at*c).toFixed(4)}em,${(-S*at*s).toFixed(4)}em)`;
     if(plain){d.removeAttribute('style');return}
     const x0=(rev?1:-1)*(n-1)/2,y=(R-1)/2-r;
     d.style.cssText=`font-size:${fs.toFixed(2)}px;left:${(W/2+(x0*c-y*s)*fs).toFixed(1)}px;top:${(H*.64-S*(x0*s+y*c)*fs-fs*.8).toFixed(1)}px;z-index:${Math.round(-y*c*100)+1000};font-variation-settings:"YAWW" ${yaw.toFixed(2)},"TILT" ${tilt.toFixed(1)},"GROW" ${grow.toFixed(3)},"TIME" ${tm.toFixed(4)}`})}

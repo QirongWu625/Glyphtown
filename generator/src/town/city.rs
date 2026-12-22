@@ -122,6 +122,10 @@ pub struct Parts {
     pub glyphs: HashMap<String, usize>,
 }
 
+/// Tall enough that Chrome draws tiles as shapes from 18 pixels on. As cached images they would sit on whole pixels,
+/// which opens gaps between them.
+const CLIP_TOP: i32 = 13600;
+
 pub fn rect(a: f64, b: f64, c: f64, d: f64) -> Poly {
     vec![(a, b), (a, d), (c, d), (c, b)]
 }
@@ -590,8 +594,13 @@ impl City {
         s.error.take().map_or(Ok(r), Err)
     }
 
+    /// All glyphs get one clip box. Browsers draw the glyphs of a line in several passes, picked by the size of the clip
+    /// box: small ones as cached images first, large ones as shapes later. With boxes of different heights a tower far
+    /// away is painted over the low tile in front of it, side wall and all. One box means one pass, in text order.
     pub fn finish(self) -> crate::Result<Parts> {
-        let s = self.0.into_inner();
+        let mut s = self.0.into_inner();
+        let top = s.roots.iter().map(|r| r.clip[3]).fold(CLIP_TOP, i32::max);
+        s.roots.iter_mut().for_each(|r| r.clip[3] = top);
         if let Some(e) = s.error {
             return Err(e);
         }

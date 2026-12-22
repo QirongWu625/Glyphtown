@@ -274,6 +274,12 @@ fn city_takes_sliced_models() {
     let ttf = city.font.ttf();
     let face = ttf_parser::Face::parse(&ttf, 0).unwrap();
     assert!("🏮山a".chars().all(|c| face.glyph_index(c).is_some_and(|g| face.is_color_glyph(g))));
+    // Different clip boxes would make browsers draw the tiles of a line out of order.
+    let colr = face.raw_face().table(ttf_parser::Tag::from_bytes(b"COLR")).unwrap();
+    let int = |at: usize, n: usize| colr[at..at + n].iter().fold(0, |v, &b| v << 8 | b as usize);
+    let clips = int(22, 4);
+    let boxes: std::collections::BTreeSet<_> = (0..int(clips + 1, 4)).map(|i| int(clips + 5 + 7 * i + 4, 3)).collect();
+    assert_eq!(boxes.len(), 1);
     let page = town::update_page("a/*TOK*/old/*END*/b", &city.tokens).unwrap();
     assert!(page.contains("|streetlamp|") && page.contains("路灯|") && !page.contains("old"));
 }
