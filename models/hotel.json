@@ -1,0 +1,15 @@
+{
+  "name": "hotel",
+  "author": "glyphstack",
+  "license": "CC0-1.0",
+  "words": ["hotel", "inn"],
+  "chars": ["宾", "酒店"],
+  "ground": "town",
+  "footprint": [460, 380],
+  "colors": { "hotelwall": "#f3c9a5", "hotelsign": "#2f6fd6" },
+  "parts": [
+    { "type": "box", "at": [0, 0, 0], "size": [460, 380, 460], "color": "hotelwall", "top": "white", "windows": [4, 10] },
+    { "type": "box", "at": [0, 0, 460], "size": [300, 120, 70], "color": "hotelsign" },
+    { "type": "pole", "at": [-300, -230], "height": 300, "color": "dark", "flag": "hotelsign" }
+  ]
+}

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Glyphtown</title>
+<meta name="claude:search" content="Glyphtown is a font that sets text as a small 3D town. Letters become buildings, words like river, mountain and tower become landmarks, and the whole block rotates and shifts from day to night. Type tester for a COLRv1 variable font. 字体 文字变城市">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Glyphtown;src:url(fonts/Glyphtown.woff2) format("woff2")}
+@font-palette-values --night{font-family:Glyphtown;base-palette:1}
+:root{color-scheme:light dark;--bg:light-dark(#f7f6f2,#141414);--ink:light-dark(#1a1a1a,#ecebe6);--mute:light-dark(#6b6a66,#9c9b96);--line:light-dark(#d9d7d0,#333);--sans:"Helvetica Neue",Helvetica,Arial,"PingFang SC","Microsoft YaHei",sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip}
+main{max-width:1080px;margin:auto;padding:36px max(4vw,18px) 64px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 20px;margin-bottom:18px}
+h1{font-size:22px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0}
+header p{margin:0;color:var(--mute)}
+#stage{--n:0%;position:relative;height:min(66vh,620px);min-height:360px;overflow:hidden;cursor:grab;touch-action:pan-y;user-select:none;background:color-mix(in oklab,#cfe4ee,#111a33 var(--n))}
+#stage:active{cursor:grabbing}
+.l{position:absolute;width:0;white-space:pre;font:1px/1 Glyphtown;font-palette:palette-mix(in oklab,normal,--night var(--n))}
+#stage.plain{display:grid;place-content:center;cursor:default}
+#stage.plain .l{position:static;width:auto;font:400 clamp(18px,3.6vw,34px)/1.6 var(--mono)!important;color:color-mix(in oklab,#1a1a1a,#fff var(--n))}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:20px 40px;padding:20px 0 0}
+@media(max-width:720px){.bar{grid-template-columns:1fr}}
+textarea{display:block;width:100%;height:132px;font:17px/1.6 var(--mono);padding:10px 12px;border:1px solid var(--line);border-radius:2px;background:transparent;color:var(--ink);resize:vertical}
+.cap{font-size:13px;color:var(--mute);margin:0 0 6px;display:block}
+.pre{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:8px;font-size:14px}
+button{font:inherit;color:var(--ink);background:none;border:0;padding:0;min-height:44px;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+button:hover{text-decoration-color:currentColor}
+.ctl{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px}
+.ctl span{width:42px;color:var(--mute)}
+input[type=range]{flex:1;height:44px;accent-color:var(--ink)}input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--ink)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+h2{font-size:13px;font-weight:400;color:var(--mute);margin:44px 0 8px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 0;border-top:1px solid var(--line);font-weight:400}
+th{width:34%;padding-right:20px;font-family:var(--mono);font-size:14px}
+p{margin:0 0 10px;max-width:64ch}
+.note{font-size:14px;color:var(--mute)}
+#no{display:none;border:1px solid var(--ink);padding:10px 14px;margin:0 0 18px;max-width:none}
+</style></head><body><main>
+<p id="no">This browser can't draw the font. Glyphtown currently needs desktop or Android Chrome.</p>
+<header><h1>Glyphtown</h1><p>A font that sets text as a town.</p></header>
+<div id="stage" role="img" aria-label="A small 3D town generated from the text below. Drag to rotate."></div>
+<div class="bar">
+<div><label class="cap" for="txt">Text</label>
+<textarea id="txt" spellcheck="false" autocapitalize="off">sun mountain forest castle
+river bridge sea island
+hello world
+station tower40 wheel</textarea>
+<div class="pre" id="pre"></div></div>
+<div>
+<label class="ctl" for="day"><span>Day</span><input id="day" type="range" min="0" max="100" value="0" aria-label="Day to night"><span style="text-align:right">Night</span></label>
+<label class="ctl" for="spin"><input id="spin" type="checkbox" checked>Rotate</label>
+<label class="ctl" for="move"><input id="move" type="checkbox" checked>Traffic</label>
+<label class="ctl" for="plain"><input id="plain" type="checkbox">Show as plain text</label>
+</div></div>
+
+<h2>How text is read</h2>
+<table>
+<tr><th>a b c … z</th><td>A building. A has 2 floors, Z has 52.</td></tr>
+<tr><th>tower, tower40</th><td>A landmark tower, or a tower with that many floors, up to 99.</td></tr>
+<tr><th>river sea lake water</th><td>Water. Neighbouring water tiles join into one channel.</td></tr>
+<tr><th>river sea lake bridge island</th><td>Bridges and islands sit in the water and join it too.</td></tr>
+<tr><th>mountain volcano sun moon cloud beach forest garden park</th><td>Landscape.</td></tr>
+<tr><th>castle church lighthouse pagoda monument wheel mill</th><td>Landmarks. The wheel and the mill turn.</td></tr>
+<tr><th>house farm shop school hospital museum station factory stadium circus</th><td>Town tiles. A space is a plaza, punctuation is a park.</td></tr>
+<tr><th>汉字</th><td>Every character is a building of its own, 4 to 40 floors. 山 河 海 桥 岛 日 月 云 塔 楼 城 田 and words such as 灯塔 火山 教堂 车站 are drawn as themselves.</td></tr>
+</table>
+
+<h2>Notes</h2>
+<p>Everything in the picture is text in one 139 KB font file. Walls, roofs, windows, cars and both colour schemes are stored in the font, and rotation is a variable-font axis. The font also tells the browser where the next character sits in space, which is why a line turns as one piece.</p>
+<p>The page script places each line in the grid, passes the angle and time to the font, and writes a line back to front when you look at it from behind, so near buildings cover far ones.</p>
+<p class="note">Works in Chrome on desktop and Android. Other browsers draw it incorrectly or not at all. Drag the picture to rotate and tilt. Up to 8 lines of 14 characters.</p>
+</main><script>{
+const $=i=>document.getElementById(i),stage=$('stage'),txt=$('txt'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const TOK=new RegExp('(?:楼|tower)[1-9]\\d?|'+'/*TOK*/摩天轮|博物馆|体育场|风车|太阳|月亮|灯塔|火山|教堂|城堡|医院|学校|车站|工厂|沙滩|马戏|农场|森林|花园|公园|酒店|水塔|tower|lighthouse|watertower|mountain|windmill|hospital|monument|cottage|village|factory|stadium|library|station|volcano|harbor|stream|pagoda|temple|forest|garden|flower|market|square|church|chapel|castle|circus|school|museum|statue|bridge|island|river|canal|ocean|water|wheel|grass|field|house|store|plaza|arena|train|beach|cloud|hotel|hill|lake|moon|mill|tree|wood|park|home|shop|fort|tent|farm|barn|bank|tank|sea|sun|inn/*END*/'.replace(/\/\*\w+\*\//g,'')+'|[\\s\\S]','giu');
+const PRE=[['Default',txt.value],['Hello world','hello\nworld'],['A to Z','abcdefghijklm\nnopqrstuvwxyz'],['Skyline','tower3tower6tower12tower24tower48tower96tower48tower24tower12tower6tower3'],['Harbor','volcano forest church farm\nsea island sea bridge sea\nlighthouse beach tower30 wheel'],['Landmarks','castlechurchlighthousefactory\nstadiumcircusfarmschool\nriverbridgeislandsea\nhospitalmuseumstationmonument'],['登鹳雀楼','白日依山尽\n黄河入海流\n欲穷千里目\n更上一层楼']];
+let L=[],yaw=-35,tilt=32,tm=0,grow=1,g0=0,dirty=true,drag=null,last=0,seen=true;
+if(still){$('spin').checked=$('move').checked=false}
+function build(){
+  const rows=txt.value.split('\n').map(t=>(t.match(TOK)||[]).filter(k=>k!=='\r').slice(0,14)).filter(k=>k.length).slice(0,8);
+  for(const o of L)o.d.remove();
+  L=rows.map(k=>({k,d:stage.appendChild(Object.assign(document.createElement('div'),{className:'l'}))}));
+  g0=performance.now();grow=still?1:0;dirty=true}
+function draw(){
+  const plain=stage.classList.contains('plain'),R=L.length,W=stage.clientWidth,H=stage.clientHeight,C=Math.max(1,...L.map(o=>o.k.length)),D=Math.hypot(C,R);
+  const fs=Math.max(18,Math.min(150,W/(D+1.5),H/(D*.5+3.2))),a=yaw*Math.PI/180,c=Math.cos(a),s=Math.sin(a),S=Math.sin(tilt*Math.PI/180),rev=s>0;
+  L.forEach((o,r)=>{const d=o.d,n=o.k.length,m=plain?2:+rev;
+    if(o.m!==m){o.m=m;d.textContent=(m===1?[...o.k].reverse():o.k).join('')}
+    if(plain){d.removeAttribute('style');return}
+    const x0=(rev?1:-1)*(n-1)/2,y=(R-1)/2-r;
+    d.style.cssText=`font-size:${fs.toFixed(2)}px;left:${(W/2+(x0*c-y*s)*fs).toFixed(1)}px;top:${(H*.64-S*(x0*s+y*c)*fs-fs*.8).toFixed(1)}px;z-index:${Math.round(-y*c*100)+1000};font-variation-settings:"YAWW" ${yaw.toFixed(2)},"TILT" ${tilt.toFixed(1)},"GROW" ${grow.toFixed(3)},"TIME" ${tm.toFixed(4)}`})}
+function frame(t){
+  const dt=Math.min(100,t-last);last=t;
+  if(seen&&!stage.classList.contains('plain')){
+    if($('spin').checked&&!drag){yaw+=dt*.012;dirty=true}
+    if($('move').checked){tm=(tm+dt/4000)%1;dirty=true}
+    if(grow<1){const p=Math.min(1,(t-g0)/700);grow=1-Math.pow(1-p,3);dirty=true}}
+  if(yaw>180)yaw-=360;if(yaw<-180)yaw+=360;
+  if(dirty){dirty=false;draw()}
+  requestAnimationFrame(frame)}
+stage.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.4;tilt=Math.max(20,Math.min(60,tilt+(e.clientY-drag[1])*.15));drag=[e.clientX,e.clientY];dirty=true});
+for(const n of['pointerup','pointercancel'])stage.addEventListener(n,()=>drag=null);
+txt.addEventListener('input',build);
+$('day').addEventListener('input',e=>stage.style.setProperty('--n',e.target.value+'%'));
+$('plain').addEventListener('change',e=>{stage.classList.toggle('plain',e.target.checked);dirty=true});
+for(const[n,t]of PRE){const b=document.createElement('button');b.type='button';b.textContent=n;b.addEventListener('click',()=>{txt.value=t;build()});$('pre').append(b)}
+new ResizeObserver(()=>dirty=true).observe(stage);
+new IntersectionObserver(e=>seen=e[0].isIntersecting).observe(stage);
+build();requestAnimationFrame(frame);
+document.fonts.load('60px Glyphtown','a').then(()=>{dirty=true;const c=document.createElement('canvas');c.width=c.height=120;const g=c.getContext('2d');g.font='60px Glyphtown';g.fillText('山',60,80);if(!g.getImageData(0,0,120,120).data.some(v=>v))$('no').style.display='block'}).catch(()=>{});
+}</script></body></html>
