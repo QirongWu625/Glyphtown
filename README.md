@@ -58,12 +58,25 @@ Glyphtown is not a game engine and does not replace one. If you need hundreds of
 | `mountain` `volcano` `forest` `beach` `sun` `moon` `cloud` | landscape |
 | `castle` `church` `lighthouse` `pagoda` `monument` `wheel` `windmill` | landmarks |
 | `house` `farm` `shop` `school` `hospital` `museum` `station` `factory` `stadium` `circus` `hotel` | town tiles |
+| `avocado` `fish` `radio` `boombox` `streetlamp` `lantern` | models converted from 3D files |
 | any Chinese character | a building of its own, 4 to 40 floors |
-| 山 河 海 桥 岛 日 月 云 塔 城 田, 灯塔 火山 教堂 车站 … | drawn as themselves |
+| 山 河 海 桥 岛 日 月 云 塔 城 田, 灯塔 火山 教堂 车站, 牛油果 鱼 收音机 路灯 … | drawn as themselves |
 
 ## Add your own model
 
-A model is one JSON file in `models/`. No code changes are needed.
+A model is a JSON file of simple solids, or a 3D file that the generator converts. No code changes are needed. There is no prebuilt download yet, so install [Rust](https://rustup.rs) and build the tool in the root of this repository:
+
+```bash
+cargo install --path generator
+```
+
+To convert a `glb`, `gltf`, `obj`, `stl`, `ply`, `off`, `3mf` or `vox` file:
+
+```bash
+glyphstack add model.glb --char X --word name --author NAME --license CC0-1.0
+```
+
+To describe a model yourself, put one JSON file in `models/`:
 
 ```json
 {
@@ -71,6 +84,8 @@ A model is one JSON file in `models/`. No code changes are needed.
   "words": ["watertower", "tank"],
   "chars": ["水塔"],
   "ground": "land",
+  "author": "NAME",
+  "license": "CC0-1.0",
   "parts": [
     { "type": "cylinder", "at": [0, 0, 330], "radius": 160, "height": 190, "color": "white" },
     { "type": "cone",     "at": [0, 0, 520], "radius": 172, "height": 90,  "color": "red" }
@@ -78,14 +93,14 @@ A model is one JSON file in `models/`. No code changes are needed.
 }
 ```
 
-Then rebuild:
+Then check the models and rebuild the font:
 
 ```bash
-pip install fonttools brotli numpy opencv-python-headless
-python tools/build_glyphtown.py
+glyphstack check
+glyphstack town
 ```
 
-The build adds the tile to the font, registers its words, and updates the demo page. See [CONTRIBUTING.md](CONTRIBUTING.md) for the part types and the coordinate system.
+The build adds the tile to the font, registers its words, and updates the demo page. See [CONTRIBUTING.md](CONTRIBUTING.md) for the part types and the coordinate system, and [generator/README.md](generator/README.md) for all commands.
 
 ## How it works
 
@@ -109,4 +124,4 @@ The page script does three things: it positions each line, passes the angle to t
 
 ## License
 
-The fonts in `fonts/` and `docs/fonts/` are licensed under the [SIL Open Font License 1.1](OFL.txt). The build script and demo page are under the [MIT License](LICENSE). Models in `models/` are CC0 or CC BY, as stated in [CONTRIBUTING.md](CONTRIBUTING.md).
+The fonts in `fonts/` and `docs/fonts/` are licensed under the [SIL Open Font License 1.1](OFL.txt). The generator in `generator/` and the demo page are under the [MIT License](LICENSE). Models in `models/` are CC0 or CC BY, as stated in [CONTRIBUTING.md](CONTRIBUTING.md).
