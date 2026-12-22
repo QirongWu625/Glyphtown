@@ -109,4 +109,4 @@ The page script does three things: it positions each line, passes the angle to t
 
 ## License
 
-The fonts in `fonts/` and `docs/fonts/` are licensed under the [SIL Open Font License 1.1](OFL.txt). Everything else (build script, demo page, models) is under the [MIT License](LICENSE).
+The fonts in `fonts/` and `docs/fonts/` are licensed under the [SIL Open Font License 1.1](OFL.txt). The build script and demo page are under the [MIT License](LICENSE). Models in `models/` are CC0 or CC BY, as stated in [CONTRIBUTING.md](CONTRIBUTING.md).
