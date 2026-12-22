@@ -118,6 +118,7 @@ The page script does three things: it positions each line, passes the angle to t
 
 - Chromium only for now. Safari has no COLRv1 support, and other engines draw the tiles apart.
 - A font only knows the characters on the same line, so lines are placed by script.
+- Text that mixes Chinese, Latin and emoji in one line breaks into steps unless the page splits the line where the scripts meet and positions the pieces, as `docs/index.html` does.
 - Every frame re-shapes the text. Scenes above about 60 tiles get slow.
 
 ## Credits
