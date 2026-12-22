@@ -106,3 +106,7 @@ The page script does three things: it positions each line, passes the angle to t
 ## Credits
 
 - Sprite stacking as popularised by [ply2d](https://github.com/danielwh2/ply2d) by Daniel White and the community before it.
+
+## License
+
+The fonts in `fonts/` and `docs/fonts/` are licensed under the [SIL Open Font License 1.1](OFL.txt). Everything else (build script, demo page, models) is under the [MIT License](LICENSE).
