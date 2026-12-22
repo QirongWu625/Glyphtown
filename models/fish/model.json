@@ -1,0 +1,14 @@
+{
+  "author": "Microsoft",
+  "chars": [
+    "🐟",
+    "鱼"
+  ],
+  "credit_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/BarramundiFish",
+  "license": "CC0-1.0",
+  "name": "fish",
+  "source": "slices.json",
+  "words": [
+    "fish"
+  ]
+}

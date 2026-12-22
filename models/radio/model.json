@@ -1,0 +1,15 @@
+{
+  "author": "Microsoft",
+  "chars": [
+    "📻",
+    "收音机"
+  ],
+  "credit_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/BoomBox",
+  "license": "CC0-1.0",
+  "name": "radio",
+  "source": "slices.json",
+  "words": [
+    "radio",
+    "boombox"
+  ]
+}

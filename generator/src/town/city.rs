@@ -572,10 +572,6 @@ impl City {
         self.paint(Paint::Use(g as u16))
     }
 
-    pub fn has(&self, name: &str) -> bool {
-        self.0.borrow().glyphs.contains_key(name)
-    }
-
     pub fn glyph(&self, name: &str, l: Vec<P>, height: f64, advance: usize) {
         let paint = self.layers(l);
         let s = &mut *self.0.borrow_mut();

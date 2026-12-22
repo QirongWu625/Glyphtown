@@ -189,16 +189,17 @@ pub fn build(mesh: &Mesh, o: &Options) -> crate::Result<Stack> {
         })
         .collect();
     tick("outlines");
-    // Extra in-between layers, only where a thin part would come apart.
+    // Extra in-between layers, only where a thin part would come apart. What counts is the outline that is drawn.
     let extra: Vec<(usize, Painted)> = (0..sl.len())
         .into_par_iter()
         .map(|k| {
             if k + 1 < sl.len() {
+                let (a, b) = (same[k], same[k + 1]);
                 bridge(
-                    &sl[k],
-                    &sl[k + 1],
-                    &vis[k],
-                    &labels[k],
+                    &sl[a],
+                    &sl[b],
+                    &vis[a],
+                    &labels[a],
                     w,
                     o.solid_tilt,
                     &|m| merge(m, &lab, 4.0 * limit),

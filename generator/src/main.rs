@@ -18,7 +18,8 @@ Options
   -o PATH            output path without extension
   --name NAME        font name (font, build) or model name (add)
   --letters FILE     TTF or OTF that supplies letters, needed for --word triggers
-  --layers N         layers along the longest side, default 96; more is smoother and slower
+  --layers N         layers along the longest side; more is smoother and slower;
+                     default 120, or 56 for add, which suits the city
   --colors N         most colours per model, default 12
   --up y|z           which way is up, if the model comes out lying down
   --yaw DEG          turn the model so that its front faces the reader
@@ -137,7 +138,12 @@ fn run() -> Result<()> {
             }
             Err(format!("{} problems\n{}", e.len(), e.join("\n")))
         }
-        "add" => add(&a, &o, t),
+        "add" => {
+            if a.get("layers").is_none() {
+                o.layers = town::LAYERS;
+            }
+            add(&a, &o, t)
+        }
         "town" => city(&a, &o, t),
         "" | "help" | "--help" | "-h" => {
             print!("{HELP}\nReads: {}\n", load::FORMATS);
@@ -291,13 +297,17 @@ fn add(a: &Args, o: &stack::Options, t: Instant) -> Result<()> {
     write(&dir.join("slices.json"), slices.as_bytes())?;
     write(&m.file, (serde_json::to_string_pretty(&m.doc).unwrap() + "\n").as_bytes())?;
     println!(
-        "{} added in {:.2} s: {} layers, {} colours, {} KB\nNext: glyphstack build {} -o MyFont, then open MyFont.html",
+        "{} added in {:.2} s: {} layers, {} colours, {} KB\nNext: {}",
         dir.display(),
         t.elapsed().as_secs_f32(),
         s.layers.len(),
         s.palette.len(),
         slices.len().div_ceil(1000),
-        root.display()
+        if Path::new("docs/index.html").is_file() && root == Path::new("models") {
+            "glyphstack town, then open docs/index.html".into()
+        } else {
+            format!("glyphstack build {} -o MyFont, then open MyFont.html", root.display())
+        }
     );
     Ok(())
 }

@@ -1,0 +1,15 @@
+{
+  "author": "sbtron (Microsoft)",
+  "chars": [
+    "🏮",
+    "路灯"
+  ],
+  "credit_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Lantern",
+  "license": "CC0-1.0",
+  "name": "streetlamp",
+  "source": "slices.json",
+  "words": [
+    "streetlamp",
+    "lantern"
+  ]
+}

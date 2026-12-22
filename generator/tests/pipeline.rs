@@ -1,7 +1,7 @@
 use glyphstack::mesh::{Material, Mesh, Texture, Tri, Up};
 use glyphstack::project::{self, Model};
 use glyphstack::stack::{self, Options, Stack};
-use glyphstack::{contour, load, voxel};
+use glyphstack::{contour, load, town, voxel};
 use std::path::PathBuf;
 
 /// Eight corners and twelve triangles of a 2 x 1 x 1 box, z up.
@@ -162,6 +162,24 @@ fn thin_poles_have_no_gaps() {
     assert!(gap <= depth as f32 * t.sin() * 1.1, "step {gap} on screen, layer covers {}", depth as f32 * t.sin());
 }
 
+/// The same for a needle, where neighbouring layers of slightly different size share an outline.
+#[test]
+fn needles_have_no_gaps() {
+    let mut m = cuboid([0.08, 0.02, 1.0]);
+    for t in &mut m.tris {
+        t.p = t.p.map(|p| [p[0] * (1.0 - 0.7 * p[2]), p[1] * (1.0 - 0.7 * p[2]), p[2]]);
+    }
+    m.tris.extend(cuboid([0.6, 0.3, 0.3]).tris);
+    let s = stack::build(&m, &Options { layers: 56, ..Default::default() }).unwrap();
+    let t = 20f32.to_radians();
+    for l in s.layers.windows(2) {
+        let y: Vec<i32> = s.shapes[l[0].paints[0].1 as usize].iter().flatten().map(|p| p.1).collect();
+        let depth = (y.iter().max().unwrap() - y.iter().min().unwrap()) as f32;
+        let step = l[1].z - l[0].z;
+        assert!(step * t.cos() <= depth * t.sin() * 1.1, "at {}: step {step}, layer {depth} deep", l[0].z);
+    }
+}
+
 #[test]
 fn textures_and_hidden_colours() {
     let red = Texture::new(2, 2, vec![[255, 0, 0, 255]; 4]);
@@ -242,4 +260,20 @@ fn up_axis_is_respected() {
     glyphstack::mesh::orient(&mut m, Up::Y, 0.0);
     let (lo, hi) = m.bounds();
     assert_eq!(hi[2] - lo[2], 3.0);
+}
+
+#[test]
+fn city_takes_sliced_models() {
+    let d = dir("city");
+    let pole = stack::build(&cuboid([0.03, 0.03, 1.0]), &quick()).unwrap();
+    std::fs::write(d.join("slices.json"), project::write_stack(&pole)).unwrap();
+    let mut m = model(serde_json::json!({"name": "pole", "chars": ["🏮", "路灯"], "words": ["streetlamp"], "source": "slices.json", "author": "x", "license": "MIT"}));
+    m.file = d.join("model.json");
+    let city = town::build(&[m], &Options::default()).unwrap();
+    assert!(["路灯", "streetlamp", "摩天轮", "tower"].iter().all(|w| city.tokens.iter().any(|t| t == w)));
+    let ttf = city.font.ttf();
+    let face = ttf_parser::Face::parse(&ttf, 0).unwrap();
+    assert!("🏮山a".chars().all(|c| face.glyph_index(c).is_some_and(|g| face.is_color_glyph(g))));
+    let page = town::update_page("a/*TOK*/old/*END*/b", &city.tokens).unwrap();
+    assert!(page.contains("|streetlamp|") && page.contains("路灯|") && !page.contains("old"));
 }

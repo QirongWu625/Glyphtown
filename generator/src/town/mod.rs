@@ -659,6 +659,9 @@ fn part(c: &City, q: usize, p: &Value) -> Result<Item> {
     Ok((x, y, l))
 }
 
+/// Layers of a 3D model in the city, along its longest side.
+pub const LAYERS: usize = 56;
+
 /// Builds the tile of one contributed model.
 fn contributed(b: &mut Builder, name: &str, m: &Model, o: &Options) -> Result<()> {
     let town = m.doc["ground"] == "town";
@@ -690,24 +693,21 @@ fn contributed(b: &mut Builder, name: &str, m: &Model, o: &Options) -> Result<()
         return Ok(());
     }
     // A sliced 3D model: flat layers, bottom to top, look right from every side.
-    const LAYERS: usize = 56;
+    // All of them are needed: hidden parts are cut away, and thin parts have extra layers.
     let s = m.stack(&Options { layers: LAYERS, ..o.clone() })?;
     let size = m.doc["size"].as_f64().unwrap_or(1.0) as f32;
     let k = (font::fit(&s, 0.72 * size)) as f64;
-    let step = s.layers.len().div_ceil(LAYERS);
-    let count = s.layers.len();
-    // keep the top layer
-    let picked: Vec<_> = s.layers.iter().enumerate().filter(|(i, _)| (count - 1 - i) % step == 0).map(|l| l.1).collect();
-    let r = s.shapes.iter().flatten().flatten().map(|p| (p.0 as f64).hypot(p.1 as f64)).fold(1.0, f64::max) * k;
-    let top = picked.iter().map(|l| l.z as f64).fold(0.0, f64::max) * k;
+    let wide = |f: fn(&(i32, i32, bool)) -> i32| 2.0 * k * s.shapes.iter().flatten().flatten().map(|p| f(p).abs()).max().unwrap_or(0) as f64;
+    let top = s.layers.iter().map(|l| l.z as f64).fold(0.0, f64::max) * k;
     let inks: Vec<u16> = s
         .palette
         .iter()
         .map(|p| b.c.ink(&format!("#{:02x}{:02x}{:02x}", p[0], p[1], p[2]), 't'))
         .collect();
-    let [w, d] = foot.map(|v| v.unwrap_or(r * 1.1));
+    let (w, d) = (foot[0].unwrap_or(wide(|p| p.0)), foot[1].unwrap_or(wide(|p| p.1)));
     b.tile(name, town, |c, _| {
-        let layers = picked
+        let layers = s
+            .layers
             .iter()
             .map(|l| {
                 let p = l.paints.iter().map(|&(ink, s_)| c.curved(&s.shapes[s_ as usize], k, inks[ink as usize])).collect();

@@ -18,9 +18,8 @@ pub enum Paint {
     /// xx yx xy yy in 1/65536.
     Affine([i32; 4], Option<u32>, P),
     Shift(i32, i32, Option<u32>, P),
-    /// Rotation and scale that are zero by default.
+    /// Rotation that is zero by default.
     Rotate(u32, P),
-    Scale(u32, P),
 }
 use Paint::*;
 
@@ -39,7 +38,7 @@ pub struct Root {
 impl Paint {
     fn child(&self) -> Option<P> {
         match self {
-            Fill(_, p) | Affine(_, _, p) | Shift(_, _, _, p) | Rotate(_, p) | Scale(_, p) => Some(*p),
+            Fill(_, p) | Affine(_, _, p) | Shift(_, _, _, p) | Rotate(_, p) => Some(*p),
             _ => None,
         }
     }
@@ -52,7 +51,7 @@ impl Paint {
             Affine(..) => 7,
             Shift(_, _, None, _) => 8,
             Rotate(..) => 10,
-            Shift(..) | Scale(..) => 12,
+            Shift(..) => 12,
         }
     }
     fn rank(&self) -> usize {
@@ -62,10 +61,9 @@ impl Paint {
             Shift(..) => 2,
             Affine(..) => 3,
             Rotate(..) => 4,
-            Scale(..) => 5,
-            Fill(..) => 6,
-            Radial(..) => 7,
-            Solid(_) => 8,
+            Fill(..) => 5,
+            Radial(..) => 6,
+            Solid(_) => 7,
         }
     }
 }
@@ -173,9 +171,6 @@ impl Paints {
                 }
                 Rotate(v, c) => {
                     w.u8(25).u24(to(*c)).i16(0).u32(*v as usize);
-                }
-                Scale(v, c) => {
-                    w.u8(17).u24(to(*c)).i16(0).i16(0).u32(*v as usize);
                 }
             }
             debug_assert_eq!(w.len(), here + self.all[i].size());

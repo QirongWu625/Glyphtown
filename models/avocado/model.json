@@ -1,0 +1,14 @@
+{
+  "author": "Microsoft",
+  "chars": [
+    "🥑",
+    "牛油果"
+  ],
+  "credit_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Avocado",
+  "license": "CC0-1.0",
+  "name": "avocado",
+  "source": "slices.json",
+  "words": [
+    "avocado"
+  ]
+}
